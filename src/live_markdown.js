@@ -362,6 +362,8 @@ function buildDecorations(view) {
 
         switch (name) {
           case 'Emphasis': case 'StrongEmphasis': case 'Strikethrough': case 'InlineCode': {
+            // **bold**; __underline__ (Redmine renders it as <u> with this plugin)
+            if (name === 'StrongEmphasis') mark(node.from, node.to, doc.sliceString(node.from, node.from + 2) === '__' ? 'lm-underline' : 'lm-strong')
             if (touches(node.from, node.to)) return
             const c = node.node.cursor()
             if (c.firstChild()) do {
@@ -451,8 +453,19 @@ function buildDecorations(view) {
       }
     })
 
-    // Redmine's links, outside code
     const text = doc.sliceString(from, to)
+
+    // <u>underlined</u>, which the toolbar used to write
+    const uTag = /<u>([^<\n]*?)<\/u>/gi
+    let u
+    while ((u = uTag.exec(text))) {
+      const start = from + u.index, end = start + u[0].length
+      if (inCode(tree, start)) continue
+      mark(start + 3, end - 4, 'lm-underline')
+      if (!touches(start, end)) { hide(start, start + 3); hide(end - 4, end) }
+    }
+
+    // Redmine's links, outside code
     for (const { re, cls } of REDMINE_REFS) {
       re.lastIndex = 0
       let m
@@ -484,7 +497,6 @@ const livePreview = ViewPlugin.fromClass(class {
 
 const highlight = HighlightStyle.define([
   { tag: t.emphasis, fontStyle: 'italic' },
-  { tag: t.strong, fontWeight: 'bold' },
   { tag: t.strikethrough, textDecoration: 'line-through' },
   { tag: t.monospace, class: 'lm-code' },
   { tag: t.url, class: 'lm-url' },
@@ -774,6 +786,19 @@ function attach(ta) {
   })
 
   sync = redirectTextarea(ta, view, wrap)
+
+  // The toolbar's Underline button (and Ctrl+U) writes __text__ instead of <u>text</u>
+  const block = ta.closest('.jstBlock')
+  const underline = block && block.querySelector('.jstb_ins')
+  if (underline) {
+    underline.onclick = () => {
+      const { from, to } = view.state.selection.main
+      view.dispatch({ changes: [{ from, insert: '__' }, { from: to, insert: '__' }],
+        selection: from === to ? { anchor: from + 2 } : { anchor: from + 2, head: to + 2 } })
+      view.focus()
+      return false
+    }
+  }
   ta.liveMarkdown = view
   ta.classList.add('lm-replaced')
 

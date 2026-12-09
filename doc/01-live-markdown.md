@@ -10,6 +10,7 @@ You still type Markdown, the same as before. As soon as the cursor moves off a w
 |---|---|
 | `**brake pads**` | **brake pads** |
 | `*rush*` | *rush* |
+| `__torque spec__` | <u>torque spec</u> |
 | `# Heading` | a large heading |
 | `- item` | • item |
 | `- [ ] order filter` | a checkbox; click it to tick it off |

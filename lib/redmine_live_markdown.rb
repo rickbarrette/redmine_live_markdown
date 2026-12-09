@@ -12,6 +12,7 @@ module RedmineLiveMarkdown
   def self.setup
     UserPreference.prepend(RedmineLiveMarkdown::UserPreferencePatch)
     UserPreference.safe_attributes 'live_markdown'
+    Redmine::WikiFormatting::CommonMark::MarkdownFilter.prepend(RedmineLiveMarkdown::MarkdownFilterPatch)
 
     # Hooks
     RedmineLiveMarkdown::Hooks

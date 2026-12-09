@@ -5,7 +5,8 @@ A Markdown editor for Redmine's text fields that shows the formatting as you typ
 ## Features
 
 - **Live formatting** in every field that has Redmine's wiki toolbar: issue descriptions and notes, wiki pages, forums, news, and text custom fields with formatting.
-  - Headings, bold, italic, strikethrough, inline code, links, quotes, bullets, horizontal rules and code blocks.
+  - Headings, bold, italic, underline, strikethrough, inline code, links, quotes, bullets, horizontal rules and code blocks.
+  - `__text__` is underlined. The plugin turns on Commonmarker's `underline` extension, so Redmine renders it as `<u>` everywhere, including for users who turned the editor off (in plain CommonMark it's bold). `**text**` stays bold. The toolbar's Underline button (Ctrl+U) writes `__text__` in the editor, and `<u>text</u>` written before shows underlined too.
   - Pictures: shown when the image is on the web or already attached; otherwise a chip with the file name.
   - Task checkboxes (`- [ ]`): clicking one ticks it.
   - Alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) get Redmine's coloured bar and title.
@@ -32,6 +33,7 @@ The textarea stays in the form and holds the text. The editor (CodeMirror 6) sit
 
 - `view_layouts_base_html_head`: the stylesheet, and a small loader. The loader fetches the editor only once a page has a wiki toolbar (`.jstEditor`), including forms loaded later.
 - `GET /live_markdown/issues?ids=1,2,3`: titles and closed state for the issue links in view, in one request (up to 100 issues, only those the user can see).
+- `Redmine::WikiFormatting::CommonMark::MarkdownFilter#extensions` (prepended): adds `underline: true`.
 - `view_my_account_preferences`: the on/off choice, stored as `live_markdown` in the user's preferences (unset means on).
 
 ## Building the editor
