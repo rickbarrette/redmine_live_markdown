@@ -48,4 +48,18 @@ class LiveMarkdownTest < Redmine::IntegrationTest
       assert_select 'input[type=checkbox][name=?]:not([checked])', 'pref[live_markdown]'
     end
   end
+
+  test 'looks up issue titles and closed state, only for issues the user can see' do
+    with_settings login_required: '0' do
+      get '/live_markdown/issues', params: { ids: '1,8,4,999999,x' }
+      assert_response :success
+      issues = response.parsed_body.index_by { |i| i['id'] }
+
+      assert_equal 'Bug #1: Cannot print recipes', issues[1]['label']
+      assert_not issues[1]['closed']
+      assert issues[8]['closed']
+      assert_nil issues[4], 'issue in a private project'
+      assert_nil issues[999_999]
+    end
+  end
 end

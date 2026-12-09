@@ -37,8 +37,10 @@ module RedmineLiveMarkdown
           });
         })();
       JS
+      config = { issuesUrl: live_markdown_issues_path }
       safe_join([
         stylesheet_link_tag('live_markdown', plugin: :redmine_live_markdown),
+        javascript_tag("window.RedmineLiveMarkdownConfig = #{config.to_json};"),
         javascript_tag(loader)
       ])
     end

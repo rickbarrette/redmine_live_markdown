@@ -34,7 +34,7 @@ Press Enter at the end of a list item to start the next one. Press Enter on an e
 * Type `@` and part of a name to mention someone. They're notified, as before.
 * On wiki pages, type `[[` to link to another page.
 
-These links are highlighted in the box.
+These links are highlighted in the box. A link to a closed issue is struck through, and pointing at an issue link shows its subject. Type `##` before the number (`##1234`) to show the issue's subject in the text itself. To link to one note in an issue, add its number: `#1234-6` is note 6 of issue 1234, and `#note-6` is note 6 of the issue you're on.
 
 ## Pictures
 

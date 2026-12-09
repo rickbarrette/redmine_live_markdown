@@ -10,7 +10,11 @@ A Markdown editor for Redmine's text fields that shows the formatting as you typ
   - Task checkboxes (`- [ ]`): clicking one ticks it.
   - Alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) get Redmine's coloured bar and title.
   - Tables are drawn as tables while the cursor is outside them. Clicking one puts the cursor in the row clicked, showing the table's text to edit.
-  - Redmine's own links are highlighted: `#123` issues, `@user` mentions, `[[Wiki page]]` and `{{macros}}`. `##123` / `###123` show the issue's tracker and subject, as Redmine does (from its issue autocomplete).
+  - Redmine's own links are highlighted: issues, `@user` mentions, `[[Wiki page]]` and `{{macros}}`. Issue links follow Redmine:
+    - `#123` is struck through when the issue is closed, with its subject as a tooltip.
+    - `##123` and `###123` show the tracker and subject ("Bug #123: Login button unresponsive").
+    - Note links `#123#note-6` and `#123-6`, and `#note-6` for a note on the current issue, are recognised too.
+    - Issues that don't exist, or that the user can't see, stay plain text, as Redmine shows them.
 - **Redmine's toolbar** still works, along with its shortcuts (Ctrl+B, Ctrl+I, Ctrl+Shift+P for Preview) and the Edit/Preview tabs. Ctrl+Enter still submits the form.
 - **Autocomplete** for `#` issues, `@` mentions and `[[` wiki pages, from the same lists Redmine's own autocomplete uses.
 - **Pasted and dropped pictures** are uploaded by Redmine as attachments and linked inline, as before. Tables pasted from a spreadsheet become Markdown tables.
@@ -27,6 +31,7 @@ Stands alone: needs no other plugin. With redmine_qbo installed, the staff guide
 The textarea stays in the form and holds the text. The editor (CodeMirror 6) sits in its place and copies every change into it, firing `input` events, and a `change` event when the editor loses focus. The textarea's `value`, `selectionStart`/`selectionEnd`, `setSelectionRange`, `setRangeText`, `focus` and `blur` are redirected to the editor. That's why Redmine's toolbar, quote reply, image paste and drop, the unsaved-changes warning, and other plugins that read or write the textarea keep working without changes. Pastes and file drops are passed on to the textarea, so Redmine's handlers on it still see them.
 
 - `view_layouts_base_html_head`: the stylesheet, and a small loader. The loader fetches the editor only once a page has a wiki toolbar (`.jstEditor`), including forms loaded later.
+- `GET /live_markdown/issues?ids=1,2,3`: titles and closed state for the issue links in view, in one request (up to 100 issues, only those the user can see).
 - `view_my_account_preferences`: the on/off choice, stored as `live_markdown` in the user's preferences (unset means on).
 
 ## Building the editor

@@ -115,3 +115,4 @@ html.dark-mode .lm-editor {
 }
 html.dark-mode .lm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--dm-hover, #233146); }
 .lm-editor .lm-issue-missing { background: none; color: inherit; }
+.lm-editor .lm-issue-closed { text-decoration: line-through; }

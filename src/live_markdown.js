@@ -117,28 +117,54 @@ class AlertTitleWidget extends WidgetType {
   }
 }
 
-// ##123: the issue's tracker and subject, as Redmine shows it ("Bug #123: Can't print")
-const issueLabels = new Map()
-function issueLabel(id) {
-  if (!issueLabels.has(id)) {
-    const base = (dataSource('issues') || '/issues/auto_complete?q=').split('?')[0]
-    issueLabels.set(id, fetch(`${base}?scope=all&q=${id}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => { const hit = list.find((i) => String(i.id) === String(id)); return hit ? hit.label : null })
-      .catch(() => null))
+// Issue links, as Redmine shows them: ##123 with the tracker and subject, #123 struck through when closed.
+// Looked up in batches from the plugin's /live_markdown/issues (only issues the user can see).
+const issueInfo = new Map()
+let pendingIds = []
+function lookupIssue(id) {
+  if (!issueInfo.has(id)) {
+    let resolve
+    issueInfo.set(id, new Promise((r) => { resolve = r }))
+    pendingIds.push([id, resolve])
+    if (pendingIds.length === 1) setTimeout(flushIssueLookups, 30)
   }
-  return issueLabels.get(id)
+  return issueInfo.get(id)
+}
+function flushIssueLookups() {
+  const batch = pendingIds
+  pendingIds = []
+  const url = (window.RedmineLiveMarkdownConfig && window.RedmineLiveMarkdownConfig.issuesUrl) || '/live_markdown/issues'
+  fetch(`${url}?ids=${batch.map(([id]) => id).join(',')}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : []))
+    .catch(() => [])
+    .then((list) => {
+      const byId = new Map(list.map((i) => [String(i.id), i]))
+      for (const [id, resolve] of batch) resolve(byId.get(String(id)) || null)
+    })
 }
 
+// #123, ##123, ###123, with an optional note (#123#note-4 or #123-4); #note-4 is a note on this issue
 class IssueWidget extends WidgetType {
-  constructor(text, id) { super(); this.text = text; this.id = id }
+  constructor(text) { super(); this.text = text }
   eq(other) { return other.text === this.text }
   toDOM() {
     const span = document.createElement('span')
     span.className = 'lm-issue'
     span.textContent = this.text
-    // No such issue (or not visible to you): plain text, as Redmine shows it
-    issueLabel(this.id).then((label) => { if (label) span.textContent = label; else span.className = 'lm-issue-missing' })
+    const m = this.text.match(/^(#{1,3})(\d+)(?:#note-(\d+)|-(\d+))?$/)
+    if (!m) { // #note-4
+      span.title = `Note ${this.text.replace(/\D/g, '')} on this issue`
+      return span
+    }
+    const [, hashes, id, noteA, noteB] = m
+    const note = noteA || noteB
+    lookupIssue(id).then((issue) => {
+      // No such issue (or not visible to you): plain text, as Redmine shows it
+      if (!issue) { span.className = 'lm-issue-missing'; return }
+      if (hashes.length > 1) span.textContent = issue.label + (note ? ` (note ${note})` : '')
+      span.title = issue.label + (note ? `, note ${note}` : '') + (issue.closed ? ' (closed)' : '')
+      if (issue.closed) span.classList.add('lm-issue-closed')
+    })
     return span
   }
 }
@@ -251,7 +277,7 @@ const tables = StateField.define({
 
 // Redmine's own links: #123 issues, @user mentions, [[wiki pages]] and {{macros}}
 const REDMINE_REFS = [
-  { re: /(^|[\s(\[,])(#{1,3}\d+)(?=$|[^\w])/g, cls: 'lm-issue' },
+  { re: /(^|[\s(\[,])(#{1,3}\d+(?:#note-\d+|-\d+)?|#note-\d+)(?=$|[^\w])/g, cls: 'lm-issue' },
   { re: /(^|[\s(\[,])(@[A-Za-z0-9_\-.@]*[A-Za-z0-9_])/g, cls: 'lm-mention' },
   { re: /()(\[\[[^\]\n]+\]\])/g, cls: 'lm-wikilink' },
   { re: /()(\{\{[^\n]*?\}\})/g, cls: 'lm-macro' }
@@ -406,8 +432,8 @@ function buildDecorations(view) {
         const start = from + m.index + m[1].length
         const end = start + m[2].length
         if (inCode(tree, start)) continue
-        if (cls === 'lm-issue' && m[2].startsWith('##') && !touches(start, end)) {
-          decos.push(Decoration.replace({ widget: new IssueWidget(m[2], m[2].replace(/^#+/, '')) }).range(start, end))
+        if (cls === 'lm-issue' && !touches(start, end)) {
+          decos.push(Decoration.replace({ widget: new IssueWidget(m[2]) }).range(start, end))
         } else mark(start, end, cls)
         if (m[0].length === 0) re.lastIndex++
       }
