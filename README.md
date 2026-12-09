@@ -8,8 +8,9 @@ A Markdown editor for Redmine's text fields that shows the formatting as you typ
   - Headings, bold, italic, strikethrough, inline code, links, quotes, bullets, horizontal rules and code blocks.
   - Pictures: shown when the image is on the web or already attached; otherwise a chip with the file name.
   - Task checkboxes (`- [ ]`): clicking one ticks it.
-  - Redmine's own links are highlighted: `#123` / `##123` issues, `@user` mentions, `[[Wiki page]]` and `{{macros}}`.
-  - Tables stay as text, in a fixed-width font.
+  - Alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) get Redmine's coloured bar and title.
+  - Tables are drawn as tables while the cursor is outside them. Clicking one puts the cursor in the row clicked, showing the table's text to edit.
+  - Redmine's own links are highlighted: `#123` issues, `@user` mentions, `[[Wiki page]]` and `{{macros}}`. `##123` / `###123` show the issue's tracker and subject, as Redmine does (from its issue autocomplete).
 - **Redmine's toolbar** still works, along with its shortcuts (Ctrl+B, Ctrl+I, Ctrl+Shift+P for Preview) and the Edit/Preview tabs. Ctrl+Enter still submits the form.
 - **Autocomplete** for `#` issues, `@` mentions and `[[` wiki pages, from the same lists Redmine's own autocomplete uses.
 - **Pasted and dropped pictures** are uploaded by Redmine as attachments and linked inline, as before. Tables pasted from a spreadsheet become Markdown tables.

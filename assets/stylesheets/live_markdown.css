@@ -56,6 +56,23 @@
 /* Quotes */
 .lm-editor .lm-quote { border-left: 3px solid var(--lm-quote); padding-left: 10px !important; color: var(--lm-muted); }
 
+/* Alerts (> [!NOTE] ...): Redmine's colours */
+.lm-editor .lm-alert { border-left: 4px solid var(--lm-alert, #4263eb); padding-left: 10px !important; }
+.lm-editor .lm-alert-note { --lm-alert: var(--oc-indigo-7, #4263eb); --lm-alert-title: var(--oc-indigo-9, #364fc7); }
+.lm-editor .lm-alert-tip { --lm-alert: var(--oc-green-7, #37b24d); --lm-alert-title: var(--oc-green-9, #2b8a3e); }
+.lm-editor .lm-alert-important { --lm-alert: var(--oc-grape-7, #ae3ec9); --lm-alert-title: var(--oc-grape-9, #862e9c); }
+.lm-editor .lm-alert-warning { --lm-alert: var(--oc-orange-7, #f76707); --lm-alert-title: var(--oc-orange-9, #d9480f); }
+.lm-editor .lm-alert-caution { --lm-alert: var(--oc-yellow-7, #f59f00); --lm-alert-title: var(--oc-yellow-9, #e67700); }
+.lm-editor .lm-alert-title { font-weight: bold; color: var(--lm-alert-title); }
+html.dark-mode .lm-editor .lm-alert-title { color: var(--lm-alert); filter: brightness(1.4); }
+
+/* Tables, drawn while the cursor is outside them */
+.lm-editor .lm-table-widget { padding: 4px 0; cursor: text; overflow-x: auto; }
+.lm-editor .lm-table-widget table { border-collapse: collapse; }
+.lm-editor .lm-table-widget th, .lm-editor .lm-table-widget td { border: 1px solid var(--lm-border); padding: 3px 8px; vertical-align: top; text-align: start; }
+.lm-editor .lm-table-widget th { font-weight: bold; background: var(--lm-code-bg); }
+.lm-editor .lm-table-widget:hover { outline: 1px dashed var(--lm-focus); outline-offset: 2px; }
+
 /* Lists and tasks */
 .lm-editor .lm-bullet { display: inline-block; width: 1ch; text-align: center; font-weight: bold; }
 .lm-editor .lm-task { margin: 0 .35em 0 0; vertical-align: -1px; cursor: pointer; }
@@ -97,3 +114,4 @@ html.dark-mode .lm-editor {
   --lm-quote: var(--dm-border, #3e4e65);
 }
 html.dark-mode .lm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--dm-hover, #233146); }
+.lm-editor .lm-issue-missing { background: none; color: inherit; }

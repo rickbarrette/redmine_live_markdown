@@ -10,7 +10,7 @@
 // quote reply, and other plugins that read or write the textarea keep working without knowing the editor is there.
 
 import { EditorView, keymap, drawSelection, dropCursor, placeholder, ViewPlugin, Decoration, WidgetType } from '@codemirror/view'
-import { EditorState, Prec, Annotation, EditorSelection } from '@codemirror/state'
+import { EditorState, Prec, Annotation, EditorSelection, StateField, StateEffect } from '@codemirror/state'
 import { history, defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { syntaxTree, syntaxHighlighting, HighlightStyle } from '@codemirror/language'
@@ -102,9 +102,156 @@ class ImageWidget extends WidgetType {
   }
 }
 
+// Alerts (> [!NOTE] ...), as Redmine draws them
+const ALERT_RE = /^\s*>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i
+const ALERT_ICONS = { note: 'ⓘ', tip: '💡', important: '❗', warning: '⚠', caution: '⛔' }
+
+class AlertTitleWidget extends WidgetType {
+  constructor(kind) { super(); this.kind = kind }
+  eq(other) { return other.kind === this.kind }
+  toDOM() {
+    const span = document.createElement('span')
+    span.className = 'lm-alert-title'
+    span.textContent = `${ALERT_ICONS[this.kind]} ${this.kind[0].toUpperCase()}${this.kind.slice(1)}`
+    return span
+  }
+}
+
+// ##123: the issue's tracker and subject, as Redmine shows it ("Bug #123: Can't print")
+const issueLabels = new Map()
+function issueLabel(id) {
+  if (!issueLabels.has(id)) {
+    const base = (dataSource('issues') || '/issues/auto_complete?q=').split('?')[0]
+    issueLabels.set(id, fetch(`${base}?scope=all&q=${id}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => { const hit = list.find((i) => String(i.id) === String(id)); return hit ? hit.label : null })
+      .catch(() => null))
+  }
+  return issueLabels.get(id)
+}
+
+class IssueWidget extends WidgetType {
+  constructor(text, id) { super(); this.text = text; this.id = id }
+  eq(other) { return other.text === this.text }
+  toDOM() {
+    const span = document.createElement('span')
+    span.className = 'lm-issue'
+    span.textContent = this.text
+    // No such issue (or not visible to you): plain text, as Redmine shows it
+    issueLabel(this.id).then((label) => { if (label) span.textContent = label; else span.className = 'lm-issue-missing' })
+    return span
+  }
+}
+
+// Tables: drawn as a table while the cursor is outside; clicking one opens its row for editing
+function splitRow(line) {
+  let text = line.trim()
+  if (text.startsWith('|')) text = text.slice(1)
+  if (text.endsWith('|') && !text.endsWith('\\|')) text = text.slice(0, -1)
+  const cells = []
+  let cell = ''
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\' && text[i + 1] === '|') { cell += '|'; i++ }
+    else if (text[i] === '|') { cells.push(cell.trim()); cell = '' }
+    else cell += text[i]
+  }
+  cells.push(cell.trim())
+  return cells
+}
+
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+
+// A little Markdown for table cells: code, bold, italic, strikethrough, links and <br>
+function renderInline(text) {
+  const codes = []
+  let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000` })
+  html = html
+    .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+    .replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, a, b) => `<strong>${a || b}</strong>`)
+    .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+    .replace(/~~(.+?)~~/g, '<del>$1</del>')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '<span class="lm-link">$1</span>')
+  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code class="lm-code">${codes[i]}</code>`)
+}
+
+class TableWidget extends WidgetType {
+  constructor(text) { super(); this.text = text }
+  eq(other) { return other.text === this.text }
+  toDOM(view) {
+    const lines = this.text.split('\n')
+    const aligns = (lines[1] ? splitRow(lines[1]) : []).map((c) =>
+      /^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : /^:-/.test(c) ? 'left' : '')
+    const wrap = document.createElement('div')
+    wrap.className = 'lm-table-widget'
+    const table = document.createElement('table')
+    lines.forEach((line, i) => {
+      if (i === 1) return
+      const tr = document.createElement('tr')
+      tr.dataset.line = i
+      splitRow(line).forEach((cell, c) => {
+        const td = document.createElement(i === 0 ? 'th' : 'td')
+        if (aligns[c]) td.style.textAlign = aligns[c]
+        td.innerHTML = renderInline(cell)
+        tr.appendChild(td)
+      })
+      table.appendChild(tr)
+    })
+    wrap.appendChild(table)
+    wrap.title = 'Click to edit the table'
+    wrap.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      const tr = e.target.closest('tr')
+      const first = view.state.doc.lineAt(view.posAtDOM(wrap)).number
+      const line = view.state.doc.line(Math.min(first + Number(tr ? tr.dataset.line : 0), view.state.doc.lines))
+      view.focus()
+      view.dispatch({ selection: { anchor: line.to }, scrollIntoView: true })
+    })
+    return wrap
+  }
+  ignoreEvent() { return true }
+}
+
+// Whether the editor has focus, in its state, so the table field can see it
+const setFocused = StateEffect.define()
+const focusedField = StateField.define({
+  create: () => false,
+  update(value, tr) {
+    for (const e of tr.effects) if (e.is(setFocused)) value = e.value
+    return value
+  }
+})
+
+// Tables span lines, so their widgets come from a state field rather than the view plugin
+function tableDecorations(state) {
+  const focused = state.field(focusedField)
+  const ranges = state.selection.ranges
+  const decos = []
+  syntaxTree(state).iterate({
+    enter: (node) => {
+      if (node.name !== 'Table') return
+      const from = state.doc.lineAt(node.from).from
+      const to = state.doc.lineAt(node.to).to
+      if (focused && ranges.some((r) => r.from <= to && r.to >= from)) return false
+      decos.push(Decoration.replace({ widget: new TableWidget(state.doc.sliceString(from, to)), block: true }).range(from, to))
+      return false
+    }
+  })
+  return Decoration.set(decos, true)
+}
+
+const tables = StateField.define({
+  create: (state) => tableDecorations(state),
+  update(value, tr) {
+    if (tr.docChanged || tr.selection || tr.effects.some((e) => e.is(setFocused)) ||
+        syntaxTree(tr.startState) !== syntaxTree(tr.state)) return tableDecorations(tr.state)
+    return value
+  },
+  provide: (f) => EditorView.decorations.from(f)
+})
+
 // Redmine's own links: #123 issues, @user mentions, [[wiki pages]] and {{macros}}
 const REDMINE_REFS = [
-  { re: /(^|[\s(\[,])(##?\d+)(?=$|[^\w])/g, cls: 'lm-issue' },
+  { re: /(^|[\s(\[,])(#{1,3}\d+)(?=$|[^\w])/g, cls: 'lm-issue' },
   { re: /(^|[\s(\[,])(@[A-Za-z0-9_\-.@]*[A-Za-z0-9_])/g, cls: 'lm-mention' },
   { re: /()(\[\[[^\]\n]+\]\])/g, cls: 'lm-wikilink' },
   { re: /()(\{\{[^\n]*?\}\})/g, cls: 'lm-macro' }
@@ -169,6 +316,7 @@ function buildDecorations(view) {
             return
           }
           case 'Link': {
+            if (/^\[!\w+\]$/.test(doc.sliceString(node.from, node.to))) return false // an alert's [!NOTE]
             const c = node.node.cursor()
             let textFrom = -1, textTo = -1, url = ''
             if (c.firstChild()) do {
@@ -189,10 +337,17 @@ function buildDecorations(view) {
             return false
           }
           case 'Blockquote': {
+            const first = doc.lineAt(node.from)
+            const alert = first.text.match(ALERT_RE)
+            const kind = alert && alert[1].toLowerCase()
             for (let pos = node.from; pos <= node.to;) {
               const line = doc.lineAt(pos)
-              lineClass(line.from, 'lm-quote')
+              lineClass(line.from, alert ? `lm-alert lm-alert-${kind}` : 'lm-quote')
               pos = line.to + 1
+            }
+            if (alert && !touches(first.from, first.to)) {
+              const at = first.from + first.text.indexOf('[!')
+              decos.push(Decoration.replace({ widget: new AlertTitleWidget(kind) }).range(at, at + alert[1].length + 3))
             }
             return
           }
@@ -250,7 +405,10 @@ function buildDecorations(view) {
       while ((m = re.exec(text))) {
         const start = from + m.index + m[1].length
         const end = start + m[2].length
-        if (!inCode(tree, start)) mark(start, end, cls)
+        if (inCode(tree, start)) continue
+        if (cls === 'lm-issue' && m[2].startsWith('##') && !touches(start, end)) {
+          decos.push(Decoration.replace({ widget: new IssueWidget(m[2], m[2].replace(/^#+/, '')) }).range(start, end))
+        } else mark(start, end, cls)
         if (m[0].length === 0) re.lastIndex++
       }
     }
@@ -468,6 +626,9 @@ function attach(ta) {
         EditorView.lineWrapping,
         markdown({ base: markdownLanguage, addKeymap: true, completeHTMLTags: false }),
         syntaxHighlighting(highlight),
+        focusedField,
+        EditorView.focusChangeEffect.of((_state, focusing) => setFocused.of(focusing)),
+        tables,
         livePreview,
         ta.dataset.autoComplete === 'true' ? autocompletion({ override: [redmineCompletions], icons: false }) : [],
         keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
