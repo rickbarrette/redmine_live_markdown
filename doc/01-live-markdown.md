@@ -22,7 +22,11 @@ The toolbar buttons work as before: select some text and click **B** to make it 
 
 ## Tables
 
-Tables show as tables. To change one, click it: you'll see its text, with the cursor in the row you clicked. Cells are separated by `|`. Click outside the table and it's drawn again. The **Table** toolbar button adds a new one.
+Tables show as tables. To change one, click it: you'll see its text, with the cursor in the row you clicked. Cells are separated by `|`. Click outside the table and it's drawn again.
+
+To add a table, click the **Table** button and pick its size. The first heading is selected, so just type it. **Tab** moves to the next cell and **Shift+Tab** to the one before. Tab in the last cell adds a row.
+
+Leave a blank line after a table: a line written straight under it becomes another row.
 
 ## Lists
 

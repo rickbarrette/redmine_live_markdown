@@ -9,7 +9,7 @@ A Markdown editor for Redmine's text fields that shows the formatting as you typ
   - Pictures: shown when the image is on the web or already attached; otherwise a chip with the file name.
   - Task checkboxes (`- [ ]`): clicking one ticks it.
   - Alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) get Redmine's coloured bar and title.
-  - Tables are drawn as tables while the cursor is outside them. Clicking one puts the cursor in the row clicked, showing the table's text to edit.
+  - Tables are drawn as tables while the cursor is outside them (and not on the line just above or below). Clicking one puts the cursor in the row clicked, showing the table's text to edit. In a table, Tab and Shift+Tab move between cells (selecting the cell's text), and Tab in the last cell adds a row. The toolbar's Table button selects the new table's first heading.
   - Redmine's own links are highlighted: issues, `@user` mentions, `[[Wiki page]]` and `{{macros}}`. Issue links follow Redmine:
     - `#123` is struck through when the issue is closed, with its subject as a tooltip.
     - `##123` and `###123` show the tracker and subject ("Bug #123: Login button unresponsive").
@@ -18,7 +18,7 @@ A Markdown editor for Redmine's text fields that shows the formatting as you typ
 - **Redmine's toolbar** still works, along with its shortcuts (Ctrl+B, Ctrl+I, Ctrl+Shift+P for Preview) and the Edit/Preview tabs. Ctrl+Enter still submits the form.
 - **Autocomplete** for `#` issues, `@` mentions and `[[` wiki pages, from the same lists Redmine's own autocomplete uses.
 - **Pasted and dropped pictures** are uploaded by Redmine as attachments and linked inline, as before. Tables pasted from a spreadsheet become Markdown tables.
-- **Lists:** Enter continues a list, and Enter on an empty bullet ends it. Tab and Shift+Tab indent.
+- **Lists:** Enter continues a list, and Enter on an empty bullet ends it. Tab and Shift+Tab indent (outside tables).
 - **Opt out:** on for everyone. *My account › Preferences › Live formatting editor* brings back the plain text box.
 - Follows redmine_dark_mode, and uses a 16 px font on phones so they don't zoom in.
 

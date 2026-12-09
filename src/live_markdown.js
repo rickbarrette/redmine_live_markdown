@@ -263,6 +263,12 @@ const focusedField = StateField.define({
   }
 })
 
+function syncFocus(view) {
+  if (view.state.field(focusedField, false) !== view.hasFocus) {
+    try { view.dispatch({ effects: setFocused.of(view.hasFocus) }) } catch (_) { /* editor removed */ }
+  }
+}
+
 // Tables span lines, so their widgets come from a state field rather than the view plugin
 function tableDecorations(state) {
   const focused = state.field(focusedField)
@@ -271,9 +277,15 @@ function tableDecorations(state) {
   syntaxTree(state).iterate({
     enter: (node) => {
       if (node.name !== 'Table') return
-      const from = state.doc.lineAt(node.from).from
-      const to = state.doc.lineAt(node.to).to
-      if (focused && ranges.some((r) => r.from <= to && r.to >= from)) return false
+      const first = state.doc.lineAt(node.from)
+      const last = state.doc.lineAt(node.to)
+      const from = first.from
+      const to = last.to
+      // Stay as text while the cursor is in the table or on the line just above or below it: typing the next
+      // row, or arrowing into the table, then never swaps the drawn table in beside the cursor
+      const near = (r) => r.from <= (last.number < state.doc.lines ? state.doc.line(last.number + 1).to : to) &&
+        r.to >= (first.number > 1 ? state.doc.line(first.number - 1).from : from)
+      if (focused && ranges.some(near)) return false
       decos.push(Decoration.replace({ widget: new TableWidget(state.doc.sliceString(from, to)), block: true }).range(from, to))
       return false
     }
@@ -492,6 +504,68 @@ function endEmptyListItem(view) {
   return true
 }
 
+// Tab and Shift+Tab move between table cells, selecting the cell's text; Tab in the last cell adds a row
+function tableAt(state, pos) {
+  for (let node = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
+    if (node.name === 'Table') return node
+  }
+  return null
+}
+
+// The cells of a row line: [from, to] of each cell's text (trimmed), between its pipes
+function rowCells(line) {
+  const cells = []
+  const text = line.text
+  let start = text.trimStart().startsWith('|') ? text.indexOf('|') + 1 : 0
+  for (let i = start; i <= text.length; i++) {
+    if (i === text.length || (text[i] === '|' && text[i - 1] !== '\\')) {
+      if (i === text.length && i === start) break // nothing after the last pipe
+      let a = start, b = i
+      while (a < b && text[a] === ' ') a++
+      while (b > a && text[b - 1] === ' ') b--
+      // An empty cell: put the cursor one space in, so typing lands inside the pipes
+      if (a === b && i - start > 0) { a = b = Math.min(start + 1, i) }
+      cells.push([line.from + a, line.from + b])
+      start = i + 1
+    }
+  }
+  return cells
+}
+
+function moveCell(dir) {
+  return (view) => {
+    const { state } = view
+    const head = state.selection.main.head
+    const table = tableAt(state, head)
+    if (!table) return false
+    const doc = state.doc
+    const firstLine = doc.lineAt(table.from).number
+    const lastLine = doc.lineAt(table.to).number
+    const isDelimiter = (n) => n === firstLine + 1
+    const here = doc.lineAt(head)
+    const cells = rowCells(here)
+    let idx = cells.findIndex(([a, b]) => head >= a - 1 && head <= b + 1)
+    if (idx < 0) idx = dir > 0 ? -1 : cells.length
+    const select = ([a, b]) => { view.dispatch({ selection: { anchor: a, head: b }, scrollIntoView: true }); return true }
+
+    if (cells[idx + dir] && !isDelimiter(here.number)) return select(cells[idx + dir])
+    // Next or previous row, skipping the |---| line
+    let n = here.number + dir
+    if (isDelimiter(n)) n += dir
+    if (n >= firstLine && n <= lastLine) {
+      const row = rowCells(doc.line(n))
+      if (row.length) return select(dir > 0 ? row[0] : row[row.length - 1])
+    }
+    if (dir < 0) return true
+    // Past the last cell: a new empty row with as many cells as the heading
+    const cols = Math.max(1, rowCells(doc.line(firstLine)).length)
+    const end = doc.line(lastLine).to
+    const row = '\n' + Array(cols + 1).join('|  ') + '|'
+    view.dispatch({ changes: { from: end, insert: row }, selection: { anchor: end + 3 }, scrollIntoView: true })
+    return true
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // #, [[ and @ autocomplete, from the same lists Redmine's own autocomplete uses
 // ---------------------------------------------------------------------------------------------------------------
@@ -663,7 +737,10 @@ function attach(ta) {
             return false
           }
         })),
-        Prec.highest(keymap.of([{ key: 'Enter', run: endEmptyListItem }])),
+        Prec.highest(keymap.of([
+          { key: 'Enter', run: endEmptyListItem },
+          { key: 'Tab', run: moveCell(1), shift: moveCell(-1) }
+        ])),
         history(),
         drawSelection(),
         dropCursor(),
@@ -671,7 +748,12 @@ function attach(ta) {
         markdown({ base: markdownLanguage, addKeymap: true, completeHTMLTags: false }),
         syntaxHighlighting(highlight),
         focusedField,
-        EditorView.focusChangeEffect.of((_state, focusing) => setFocused.of(focusing)),
+        // Tell the table field when focus changes. CodeMirror's own focus effect can miss focus coming straight back
+        // (a toolbar button takes it, then the toolbar gives it back), which left tables drawn under the cursor.
+        EditorView.domEventHandlers({
+          focus(_e, v) { setTimeout(() => syncFocus(v)); return false },
+          blur(_e, v) { setTimeout(() => syncFocus(v)); return false }
+        }),
         tables,
         livePreview,
         ta.dataset.autoComplete === 'true' ? autocompletion({ override: [redmineCompletions], icons: false }) : [],
@@ -703,7 +785,30 @@ function attach(ta) {
   if (document.activeElement === ta) view.focus()
 }
 
+// The toolbar's Table button leaves the cursor below the new table, where typing adds a row to it. In the editor,
+// select the first heading ("A") instead, ready to type over.
+function patchTableButton() {
+  const proto = window.jsToolBar && window.jsToolBar.prototype
+  if (!proto || typeof proto.tableMenu !== 'function' || proto.tableMenu.liveMarkdown) return
+  const original = proto.tableMenu
+  proto.tableMenu = function (fn) {
+    const toolbar = this
+    return original.call(this, function (...args) {
+      fn.apply(this, args)
+      const view = toolbar.textarea && toolbar.textarea.liveMarkdown
+      if (!view) return
+      const doc = view.state.doc
+      for (let n = doc.lineAt(view.state.selection.main.head).number; n >= 1; n--) {
+        const line = doc.line(n)
+        if (/^\|A +\|/.test(line.text)) { view.dispatch({ selection: { anchor: line.from + 1, head: line.from + 2 } }); break }
+      }
+    })
+  }
+  proto.tableMenu.liveMarkdown = true
+}
+
 function scan(root) {
+  patchTableButton()
   if (!root.querySelectorAll) return
   root.querySelectorAll('.jstEditor > textarea').forEach(attach)
 }
