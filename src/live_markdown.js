@@ -144,9 +144,24 @@ function flushIssueLookups() {
 }
 
 // #123, ##123, ###123, with an optional note (#123#note-4 or #123-4); #note-4 is a note on this issue
+// Issue details already looked up (null: no such issue, or not visible), so widgets are drawn complete
+const issueResolved = new Map()
+// Redraw the editor once titles arrive: drawn with the title from the start, the cursor and line widths stay right
+const issuesLoaded = StateEffect.define()
+
+function issueDetails(view, id) {
+  if (issueResolved.has(id)) return issueResolved.get(id)
+  lookupIssue(id).then((issue) => {
+    issueResolved.set(id, issue)
+    try { view.dispatch({ effects: issuesLoaded.of(null), selection: view.state.selection }) } catch (_) { /* editor removed */ }
+  })
+  return undefined
+}
+
 class IssueWidget extends WidgetType {
-  constructor(text) { super(); this.text = text }
-  eq(other) { return other.text === this.text }
+  // issue: undefined while loading, null when not found
+  constructor(text, issue) { super(); this.text = text; this.issue = issue }
+  eq(other) { return other.text === this.text && other.issue === this.issue }
   toDOM() {
     const span = document.createElement('span')
     span.className = 'lm-issue'
@@ -156,15 +171,16 @@ class IssueWidget extends WidgetType {
       span.title = `Note ${this.text.replace(/\D/g, '')} on this issue`
       return span
     }
-    const [, hashes, id, noteA, noteB] = m
+    const [, hashes, , noteA, noteB] = m
     const note = noteA || noteB
-    lookupIssue(id).then((issue) => {
-      // No such issue (or not visible to you): plain text, as Redmine shows it
-      if (!issue) { span.className = 'lm-issue-missing'; return }
+    const issue = this.issue
+    // No such issue (or not visible to you): plain text, as Redmine shows it
+    if (issue === null) span.className = 'lm-issue-missing'
+    else if (issue) {
       if (hashes.length > 1) span.textContent = issue.label + (note ? ` (note ${note})` : '')
       span.title = issue.label + (note ? `, note ${note}` : '') + (issue.closed ? ' (closed)' : '')
       if (issue.closed) span.classList.add('lm-issue-closed')
-    })
+    }
     return span
   }
 }
@@ -433,7 +449,8 @@ function buildDecorations(view) {
         const end = start + m[2].length
         if (inCode(tree, start)) continue
         if (cls === 'lm-issue' && !touches(start, end)) {
-          decos.push(Decoration.replace({ widget: new IssueWidget(m[2]) }).range(start, end))
+          const id = (m[2].match(/^#{1,3}(\d+)/) || [])[1]
+          decos.push(Decoration.replace({ widget: new IssueWidget(m[2], id ? issueDetails(view, id) : undefined) }).range(start, end))
         } else mark(start, end, cls)
         if (m[0].length === 0) re.lastIndex++
       }
@@ -446,6 +463,7 @@ const livePreview = ViewPlugin.fromClass(class {
   constructor(view) { this.decorations = buildDecorations(view) }
   update(u) {
     if (u.docChanged || u.selectionSet || u.viewportChanged || u.focusChanged ||
+        u.transactions.some((tr) => tr.effects.some((e) => e.is(issuesLoaded))) ||
         syntaxTree(u.startState) !== syntaxTree(u.state)) {
       this.decorations = buildDecorations(u.view)
     }
