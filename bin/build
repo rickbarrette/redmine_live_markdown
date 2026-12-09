@@ -1,0 +1,14 @@
+#!/bin/sh
+# Builds assets/javascripts/live_markdown.js from src/ in a throwaway Node container (no Node needed here).
+# Commit the built file: Redmine serves it as is, nothing is built at runtime.
+set -e
+cd "$(dirname "$0")/.."
+name=live-markdown-build-$$
+docker run -d --name "$name" node:22-alpine sleep 600 >/dev/null
+trap 'docker rm -f "$name" >/dev/null' EXIT
+docker exec "$name" mkdir -p /b/src /b/assets/javascripts
+docker cp src/. "$name":/b/src
+docker exec -w /b/src "$name" sh -c 'if [ -f package-lock.json ]; then npm ci --silent; else npm install --silent; fi && npm run --silent build'
+docker cp "$name":/b/src/package-lock.json src/package-lock.json
+docker cp "$name":/b/assets/javascripts/live_markdown.js assets/javascripts/live_markdown.js
+ls -l assets/javascripts/live_markdown.js

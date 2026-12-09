@@ -1,0 +1,39 @@
+# Writing notes and descriptions
+
+The boxes for notes, descriptions and wiki pages show your formatting as you type. Bold text looks bold, headings look like headings, and lists get bullets.
+
+## How it works
+
+You still type Markdown, the same as before. As soon as the cursor moves off a word or line, its symbols disappear and you see the result. Move the cursor back onto it and the symbols come back, so you can change them.
+
+| Type this | You see |
+|---|---|
+| `**brake pads**` | **brake pads** |
+| `*rush*` | *rush* |
+| `# Heading` | a large heading |
+| `- item` | • item |
+| `- [ ] order filter` | a checkbox; click it to tick it off |
+| `[parts list](https://example.com)` | a link called "parts list" |
+| `> quoted text` | a quote with a bar beside it |
+
+The toolbar buttons work as before: select some text and click **B** to make it bold. So do the shortcuts, such as Ctrl+B for bold and Ctrl+I for italic. **Preview** still shows exactly how the note will look once it's saved.
+
+## Lists
+
+Press Enter at the end of a list item to start the next one. Press Enter on an empty item to end the list. Tab indents an item and Shift+Tab moves it back out.
+
+## Linking issues and people
+
+* Type `#` and part of an issue's number or subject, then pick it from the list. It's added as `#1234`.
+* Type `@` and part of a name to mention someone. They're notified, as before.
+* On wiki pages, type `[[` to link to another page.
+
+These links are highlighted in the box.
+
+## Pictures
+
+Paste a screenshot or drag a photo into the box. It's attached to the issue and shown in the note, as before. Pictures already attached to the issue show in the box. New ones show their file name until you save.
+
+## Turning it off
+
+If you'd rather have the plain text box, go to **My account** and untick **Live formatting editor** under Preferences, then click **Save**. Tick it again to turn it back on.

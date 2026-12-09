@@ -1,0 +1,59 @@
+#The MIT License (MIT)
+#
+#Copyright (c) 2026 rick barrette
+#
+#Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+#
+#The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+#
+#THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+module RedmineLiveMarkdown
+  class Hooks < Redmine::Hook::ViewListener
+    # The stylesheet, and a small loader that fetches the editor only on pages that have a wiki toolbar (and when a
+    # form with one is loaded later), so other pages don't download it
+    def view_layouts_base_html_head(_context = {})
+      return ''.html_safe unless RedmineLiveMarkdown.enabled_for?(User.current)
+
+      src = javascript_path('plugin_assets/redmine_live_markdown/live_markdown')
+      loader = <<~JS
+        (function () {
+          var src = #{src.to_json}, loaded = false;
+          function load() {
+            if (loaded) return;
+            loaded = true;
+            var s = document.createElement('script');
+            s.src = src;
+            document.head.appendChild(s);
+          }
+          function check() {
+            if (document.querySelector('.jstEditor')) { load(); return true; }
+            return false;
+          }
+          document.addEventListener('DOMContentLoaded', function () {
+            if (check()) return;
+            var observer = new MutationObserver(function () { if (check()) observer.disconnect(); });
+            observer.observe(document.body, { childList: true, subtree: true });
+          });
+        })();
+      JS
+      safe_join([
+        stylesheet_link_tag('live_markdown', plugin: :redmine_live_markdown),
+        javascript_tag(loader)
+      ])
+    end
+
+    # My account › Preferences: the editor can be turned off, which brings back Redmine's plain text box
+    def view_my_account_preferences(context = {})
+      return ''.html_safe unless RedmineLiveMarkdown.supported_formatting?
+
+      pref = context[:user].pref
+      content_tag(:p) do
+        label_tag('pref_live_markdown', l(:label_live_markdown)) +
+          hidden_field_tag('pref[live_markdown]', '0', id: nil) +
+          check_box_tag('pref[live_markdown]', '1', pref.live_markdown?, id: 'pref_live_markdown') +
+          content_tag(:em, l(:text_live_markdown_hint), class: 'info')
+      end
+    end
+  end
+end

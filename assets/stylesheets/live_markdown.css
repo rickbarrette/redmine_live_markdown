@@ -1,0 +1,99 @@
+/* The MIT License (MIT) - Copyright (c) 2026 rick barrette */
+
+/* Live Markdown editor: looks like Redmine's text box, shows formatting as you type */
+
+.jstEditor textarea.lm-replaced { display: none !important; }
+
+.lm-editor {
+  --lm-border: #ccc;
+  --lm-bg: #fff;
+  --lm-text: inherit;
+  --lm-muted: #8a8a8a;
+  --lm-code-bg: rgba(135, 131, 120, .15);
+  --lm-link: #169;
+  --lm-chip-bg: #e8f1f8;
+  --lm-chip-text: #1d5c8c;
+  --lm-quote: #d0d7de;
+  --lm-focus: #5ea2d6;
+  border: 1px solid var(--lm-border);
+  border-radius: 3px;
+  background: var(--lm-bg);
+  color: var(--lm-text);
+  box-sizing: border-box;
+  width: 100%;
+}
+.lm-editor[hidden] { display: none; }
+.lm-editor:focus-within { border-color: var(--lm-focus); box-shadow: 0 0 0 2px rgba(94, 162, 214, .25); }
+
+.lm-editor .cm-editor { min-height: var(--lm-min-height, 140px); font-size: 14px; line-height: 1.55; }
+.lm-editor .cm-editor.cm-focused { outline: none; }
+.lm-editor .cm-scroller { font-family: inherit; overflow: auto; max-height: 75vh; }
+.lm-editor .cm-content { padding: 6px 8px; min-height: var(--lm-min-height, 140px); box-sizing: border-box; caret-color: currentColor; }
+.lm-editor .cm-line { padding: 0; }
+.lm-editor .cm-placeholder { color: var(--lm-muted); }
+.lm-editor .cm-cursor { border-left-color: currentColor; }
+.lm-editor .cm-selectionBackground { background: rgba(94, 162, 214, .25) !important; }
+
+/* Headings */
+.lm-editor .lm-h { font-weight: 600; line-height: 1.3; }
+.lm-editor .lm-h1 { font-size: 1.6em; padding-top: .3em !important; }
+.lm-editor .lm-h2 { font-size: 1.35em; padding-top: .25em !important; }
+.lm-editor .lm-h3 { font-size: 1.17em; padding-top: .2em !important; }
+.lm-editor .lm-h4 { font-size: 1.05em; }
+.lm-editor .lm-h5, .lm-editor .lm-h6 { font-size: 1em; }
+
+/* Markdown symbols the cursor is on, and code */
+.lm-editor .lm-meta { color: var(--lm-muted); }
+.lm-editor .lm-code { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9em; background: var(--lm-code-bg); border-radius: 3px; }
+.lm-editor .lm-codeblock { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9em; background: var(--lm-code-bg); padding: 0 6px !important; }
+.lm-editor .lm-codeblock .lm-code { background: none; font-size: 1em; }
+.lm-editor .lm-table { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9em; }
+.lm-editor .lm-url { color: var(--lm-muted); }
+
+/* Links: the text shows as a link; Ctrl/Cmd+click isn't needed, the address is in its tooltip */
+.lm-editor .lm-link, .lm-editor .lm-link .lm-url { color: var(--lm-link); text-decoration: underline; text-decoration-thickness: 1px; }
+
+/* Quotes */
+.lm-editor .lm-quote { border-left: 3px solid var(--lm-quote); padding-left: 10px !important; color: var(--lm-muted); }
+
+/* Lists and tasks */
+.lm-editor .lm-bullet { display: inline-block; width: 1ch; text-align: center; font-weight: bold; }
+.lm-editor .lm-task { margin: 0 .35em 0 0; vertical-align: -1px; cursor: pointer; }
+.lm-editor .lm-task-done { text-decoration: line-through; color: var(--lm-muted); }
+.lm-editor .lm-hr { display: inline-block; width: 100%; height: 0; border-top: 2px solid var(--lm-border); vertical-align: middle; }
+
+/* Pictures */
+.lm-editor .lm-image { display: inline-block; max-width: 100%; max-height: 220px; vertical-align: bottom; border-radius: 3px; }
+.lm-editor .lm-image-chip { display: inline-block; padding: 0 6px; border-radius: 3px; background: var(--lm-code-bg); font-size: .9em; }
+
+/* Redmine's links: #123, @user, [[Wiki page]], {{macro}} */
+.lm-editor .lm-issue, .lm-editor .lm-mention, .lm-editor .lm-wikilink {
+  background: var(--lm-chip-bg); color: var(--lm-chip-text); border-radius: 3px; padding: 0 2px;
+}
+.lm-editor .lm-macro { color: var(--lm-muted); font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9em; }
+
+/* Autocomplete list */
+.lm-editor .cm-tooltip-autocomplete { font-size: 13px; border: 1px solid var(--lm-border); border-radius: 3px; background: var(--lm-bg); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.lm-editor .cm-tooltip-autocomplete > ul { max-height: 16em; font-family: inherit !important; }
+.lm-editor .cm-tooltip-autocomplete > ul > li { padding: 3px 8px !important; }
+.lm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: #e8f1f8; color: inherit; }
+.lm-editor .cm-completionDetail { color: var(--lm-muted); font-style: normal; margin-left: .6em; }
+
+/* Phones: a comfortable size to type in */
+@media (max-width: 899px) {
+  .lm-editor .cm-editor { font-size: 16px; }
+}
+
+/* redmine_dark_mode */
+html.dark-mode .lm-editor {
+  --lm-border: var(--dm-border, #3e4e65);
+  --lm-bg: var(--dm-input, #0f172b);
+  --lm-text: var(--dm-text, #e2e8f0);
+  --lm-muted: var(--dm-muted, #899ab1);
+  --lm-code-bg: var(--dm-raised, #19253a);
+  --lm-link: var(--dm-blue, #74d4ff);
+  --lm-chip-bg: var(--dm-blue-bg, #122843);
+  --lm-chip-text: var(--dm-blue, #74d4ff);
+  --lm-quote: var(--dm-border, #3e4e65);
+}
+html.dark-mode .lm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--dm-hover, #233146); }
