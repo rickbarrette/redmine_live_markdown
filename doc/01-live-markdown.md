@@ -1,5 +1,7 @@
 # Writing notes and descriptions
 
+{{>toc}}
+
 The boxes for notes, descriptions and wiki pages show your formatting as you type. Bold text looks bold, headings look like headings, and lists get bullets.
 
 ## How it works
@@ -27,7 +29,8 @@ Tables show as tables. To change one, click it: you'll see its text, with the cu
 
 To add a table, click the **Table** button and pick its size. The first heading is selected, so just type it. **Tab** moves to the next cell and **Shift+Tab** to the one before. Tab in the last cell adds a row.
 
-Leave a blank line after a table: a line written straight under it becomes another row.
+> [!TIP]
+> Leave a blank line after a table: a line written straight under it becomes another row.
 
 ## Lists
 
