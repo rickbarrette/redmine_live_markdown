@@ -79,6 +79,8 @@ html.dark-mode .lm-editor .lm-alert-title { color: var(--lm-alert); filter: brig
 /* Lists and tasks */
 .lm-editor .lm-bullet { display: inline-block; width: 1ch; text-align: center; font-weight: bold; }
 .lm-editor .lm-task { margin: 0 .35em 0 0; vertical-align: -1px; cursor: pointer; }
+/* A loose list (blank lines between its items): Redmine spaces every item apart, so the editor does too */
+.lm-editor .cm-line.lm-li-loose { padding-top: .7em; }
 .lm-editor .lm-task-done { text-decoration: line-through; color: var(--lm-muted); }
 .lm-editor .lm-hr { display: inline-block; width: 100%; height: 0; border-top: 2px solid var(--lm-border); vertical-align: middle; }
 

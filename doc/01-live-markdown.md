@@ -33,6 +33,8 @@ Leave a blank line after a table: a line written straight under it becomes anoth
 
 Press Enter at the end of a list item to start the next one. Press Enter on an empty item to end the list. Tab indents an item and Shift+Tab moves it back out.
 
+Two lists that use the same marker (`*` or `-`) with only a blank line between them count as one list. When that happens, the box spaces every item apart, the same way the saved note will look. To keep two lists separate, start the second one with the other marker. The list and checklist buttons do this for you when you add a list next to another one.
+
 ## Linking issues and people
 
 * Type `#` and part of an issue's number or subject, then pick it from the list. It's added as `#1234`.

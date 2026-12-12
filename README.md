@@ -19,7 +19,7 @@ A Markdown editor for Redmine's text fields that shows the formatting as you typ
 - **Redmine's toolbar** still works, along with its shortcuts (Ctrl+B, Ctrl+I, Ctrl+Shift+P for Preview) and the Edit/Preview tabs. Ctrl+Enter still submits the form.
 - **Autocomplete** for `#` issues, `@` mentions and `[[` wiki pages, from the same lists Redmine's own autocomplete uses.
 - **Pasted and dropped pictures** are uploaded by Redmine as attachments and linked inline, as before. Tables pasted from a spreadsheet become Markdown tables.
-- **Lists:** Enter continues a list, and Enter on an empty bullet ends it. Tab and Shift+Tab indent (outside tables).
+- **Lists:** Enter continues a list, and Enter on an empty bullet ends it. Tab and Shift+Tab indent (outside tables). A loose list (blank lines between items, e.g. two `*` lists one blank line apart, which CommonMark reads as one list) is drawn spaced apart, as Redmine renders it. The bulleted-list and task-list buttons switch to another marker when the new list would otherwise merge with a neighbouring one.
 - **Opt out:** on for everyone. *My account › Preferences › Live formatting editor* brings back the plain text box.
 - Follows redmine_dark_mode, and uses a 16 px font on phones so they don't zoom in.
 

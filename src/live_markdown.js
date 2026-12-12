@@ -319,6 +319,25 @@ function inCode(tree, pos) {
   return false
 }
 
+// CommonMark: a list is loose if any of its items are separated by a blank line, or if an item holds two blocks
+// with a blank line between them
+function isLooseList(doc, list) {
+  const gap = (a, b) => doc.lineAt(b.from).number - doc.lineAt(a.to).number > 1
+  let prevItem = null
+  for (let item = list.firstChild; item; item = item.nextSibling) {
+    if (item.name !== 'ListItem') continue
+    if (prevItem && gap(prevItem, item)) return true
+    prevItem = item
+    let prevBlock = null
+    for (let block = item.firstChild; block; block = block.nextSibling) {
+      if (block.name === 'ListMark') continue
+      if (prevBlock && gap(prevBlock, block)) return true
+      prevBlock = block
+    }
+  }
+  return false
+}
+
 function buildDecorations(view) {
   const { state } = view
   const doc = state.doc
@@ -334,6 +353,7 @@ function buildDecorations(view) {
   const mark = (from, to, cls, attrs) => { if (to > from) decos.push(Decoration.mark({ class: cls, attributes: attrs }).range(from, to)) }
 
   const tree = syntaxTree(state)
+  const listsSeen = new Set()
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
       from, to,
@@ -361,6 +381,22 @@ function buildDecorations(view) {
         }
 
         switch (name) {
+          case 'BulletList': case 'OrderedList': {
+            // A blank line between items (or between the blocks of an item) makes the whole list "loose": Redmine
+            // puts each item in a paragraph, spaced apart. Two lists with the same marker and only a blank line
+            // between them are one such list. Space the items the same way, so the editor shows what's saved.
+            if (listsSeen.has(node.from)) return
+            listsSeen.add(node.from)
+            if (isLooseList(doc, node.node)) {
+              let first = true
+              for (let item = node.node.firstChild; item; item = item.nextSibling) {
+                if (item.name !== 'ListItem') continue
+                if (!first) lineClass(item.from, 'lm-li-loose')
+                first = false
+              }
+            }
+            return
+          }
           case 'Emphasis': case 'StrongEmphasis': case 'Strikethrough': case 'InlineCode': {
             // **bold**; __underline__ (Redmine renders it as <u> with this plugin)
             if (name === 'StrongEmphasis') mark(node.from, node.to, doc.sliceString(node.from, node.from + 2) === '__' ? 'lm-underline' : 'lm-strong')
@@ -789,6 +825,21 @@ function attach(ta) {
 
   // The toolbar's Underline button (and Ctrl+U) writes __text__ instead of <u>text</u>
   const block = ta.closest('.jstBlock')
+  // The list buttons: keep a new list apart from a neighbouring one (see separateNewList)
+  for (const cls of ['.jstb_ul', '.jstb_tl']) {
+    const button = block && block.querySelector(cls)
+    if (!button || typeof button.onclick !== 'function') continue
+    const original = button.onclick
+    button.onclick = function (...args) {
+      const doc = view.state.doc
+      const sel = view.state.selection.main
+      const firstLine = doc.lineAt(sel.from).number
+      const lastLine = doc.lineAt(sel.to).number
+      const result = original.apply(this, args)
+      separateNewList(view, firstLine, lastLine) // these buttons only prefix lines, so the line numbers still hold
+      return result
+    }
+  }
   const underline = block && block.querySelector('.jstb_ins')
   if (underline) {
     underline.onclick = () => {
@@ -830,6 +881,44 @@ function patchTableButton() {
     })
   }
   proto.tableMenu.liveMarkdown = true
+}
+
+// The toolbar's bulleted-list and task-list buttons always write "* ". A new list right after (or before) another
+// "*" list with only blank lines between would merge with it into one loose list, which isn't what was meant. Use
+// another marker for the new list then, so it stays a list of its own.
+const BULLETS = ['*', '-', '+']
+
+function neighbourListMarker(state, lineNo, step) {
+  const doc = state.doc
+  let n = lineNo + step, blanks = 0
+  while (n >= 1 && n <= doc.lines && /^\s*$/.test(doc.line(n).text)) { n += step; blanks++ }
+  if (!blanks || n < 1 || n > doc.lines) return null // right next to it, it was meant to be part of that list
+  const line = doc.line(n)
+  for (let node = syntaxTree(state).resolveInner(line.from + line.text.search(/\S|$/), 1); node; node = node.parent) {
+    if (node.name !== 'BulletList') continue
+    if (node.parent && node.parent.name !== 'Document') continue
+    const mark = node.firstChild && node.firstChild.getChild('ListMark')
+    return mark ? state.doc.sliceString(mark.from, mark.to) : null
+  }
+  return null
+}
+
+function separateNewList(view, firstLine, lastLine) {
+  const { state } = view
+  const doc = state.doc
+  if (lastLine > doc.lines) return
+  const m = doc.line(firstLine).text.match(/^([*+-]) /)
+  if (!m) return
+  const before = neighbourListMarker(state, firstLine, -1)
+  const after = neighbourListMarker(state, lastLine, 1)
+  if (before !== m[1] && after !== m[1]) return
+  const marker = BULLETS.find((b) => b !== before && b !== after)
+  const changes = []
+  for (let n = firstLine; n <= lastLine; n++) {
+    const line = doc.line(n)
+    if (line.text.startsWith(m[1] + ' ')) changes.push({ from: line.from, to: line.from + 1, insert: marker })
+  }
+  if (changes.length) view.dispatch({ changes })
 }
 
 function scan(root) {
