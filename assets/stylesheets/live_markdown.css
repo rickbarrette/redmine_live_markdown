@@ -67,6 +67,7 @@
 .lm-editor .lm-alert-warning { --lm-alert: var(--oc-orange-7, #f76707); --lm-alert-title: var(--oc-orange-9, #d9480f); }
 .lm-editor .lm-alert-caution { --lm-alert: var(--oc-yellow-7, #f59f00); --lm-alert-title: var(--oc-yellow-9, #e67700); }
 .lm-editor .lm-alert-title { font-weight: bold; color: var(--lm-alert-title); }
+.lm-editor .lm-alert-title svg.icon-svg { stroke: currentColor; margin-inline-end: 4px; vertical-align: -3px; }
 html.dark-mode .lm-editor .lm-alert-title { color: var(--lm-alert); filter: brightness(1.4); }
 
 /* Tables, drawn while the cursor is outside them */

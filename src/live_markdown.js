@@ -107,6 +107,17 @@ class ImageWidget extends WidgetType {
 // title is just an alert type's name.
 const ALERT_RE = /^\s*>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+(.*?))?\s*$/i
 const ALERT_ICONS = { note: 'ⓘ', tip: '💡', important: '❗', warning: '⚠', caution: '⛔' }
+// The icons Redmine draws in alert titles, from its own SVG sprite (alerts_icons_scrubber.rb)
+const ALERT_SPRITE_ICONS = { note: 'help', tip: 'bulb', important: 'message-report', warning: 'warning', caution: 'alert-circle' }
+let spriteUrl
+function iconSprite() {
+  // Taken from an icon Redmine has drawn on the page, so asset digests and themes are followed
+  if (spriteUrl === undefined) {
+    const use = document.querySelector('svg.icon-svg use[href*="#icon--"]')
+    spriteUrl = use ? use.getAttribute('href').split('#')[0] : null
+  }
+  return spriteUrl
+}
 
 class AlertTitleWidget extends WidgetType {
   constructor(kind, title) { super(); this.kind = kind; this.title = title }
@@ -116,7 +127,22 @@ class AlertTitleWidget extends WidgetType {
     span.className = 'lm-alert-title'
     const title = this.title && !(this.title.toLowerCase() in ALERT_ICONS) ? this.title
       : `${this.kind[0].toUpperCase()}${this.kind.slice(1)}`
-    span.textContent = `${ALERT_ICONS[this.kind]} ${title}`
+    const sprite = iconSprite()
+    if (sprite) {
+      const NS = 'http://www.w3.org/2000/svg'
+      const svg = document.createElementNS(NS, 'svg')
+      svg.setAttribute('class', 's18 icon-svg')
+      svg.setAttribute('aria-hidden', 'true')
+      const use = document.createElementNS(NS, 'use')
+      use.setAttribute('href', `${sprite}#icon--${ALERT_SPRITE_ICONS[this.kind]}`)
+      svg.appendChild(use)
+      const label = document.createElement('span')
+      label.className = 'icon-label'
+      label.textContent = title
+      span.append(svg, label)
+    } else {
+      span.textContent = `${ALERT_ICONS[this.kind]} ${title}`
+    }
     return span
   }
 }
