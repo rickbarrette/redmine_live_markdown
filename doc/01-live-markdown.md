@@ -18,7 +18,7 @@ You still type Markdown, the same as before. As soon as the cursor moves off a w
 | `- [ ] order filter` | a checkbox; click it to tick it off |
 | `[parts list](https://example.com)` | a link called "parts list" |
 | `> quoted text` | a quote with a bar beside it |
-| `> [!WARNING]` on the first line of a quote | a coloured warning box (also `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!CAUTION]`) |
+| `> [!WARNING]` on the first line of a quote | a coloured warning box (also `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!CAUTION]`); text after it on the same line is the box's title |
 | `##1234` | the issue's tracker and subject, e.g. "Maintenance #1234: Oil change" |
 
 The toolbar buttons work as before: select some text and click **B** to make it bold. So do the shortcuts, such as Ctrl+B for bold and Ctrl+I for italic. **Preview** still shows exactly how the note will look once it's saved.
