@@ -11,3 +11,11 @@
 en:
   label_live_markdown: "Live formatting editor"
   text_live_markdown_hint: "Shows bold, headings, lists and links as you type. Turn off to use the plain text box."
+  label_live_markdown_tasks_changes:
+    one: "1 checklist item changed"
+    other: "%{count} checklist items changed"
+  label_live_markdown_tasks_done: "Completed"
+  label_live_markdown_tasks_undone: "Unchecked"
+  label_live_markdown_tasks_note: "Note (optional)"
+  error_live_markdown_tasks_changed: "Someone changed the description since you opened this issue. Reload the page and tick the boxes again."
+  error_live_markdown_tasks_failed: "The checklist couldn't be saved."

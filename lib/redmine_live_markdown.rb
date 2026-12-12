@@ -30,4 +30,11 @@ module RedmineLiveMarkdown
 
     user&.logged? ? user.pref.live_markdown? : true
   end
+
+  # Checklist boxes in the description can be ticked on the issue page by anyone allowed to change the description,
+  # whether or not they use the editor
+  def self.tasks_editable?(issue, user)
+    supported_formatting? && user.logged? && issue.attributes_editable?(user) &&
+      issue.safe_attribute?('description', user)
+  end
 end

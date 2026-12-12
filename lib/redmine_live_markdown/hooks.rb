@@ -45,6 +45,33 @@ module RedmineLiveMarkdown
       ])
     end
 
+    # Issue page: lets people who can change the description tick its checklist boxes. The script checks that it
+    # finds as many boxes as the description has items, so a box from elsewhere (e.g. an included page) is left alone.
+    def view_issues_show_description_bottom(context = {})
+      issue = context[:issue]
+      return ''.html_safe unless issue&.description? && RedmineLiveMarkdown.tasks_editable?(issue, User.current)
+
+      count = RedmineLiveMarkdown::TaskList.items(issue.description).size
+      return ''.html_safe if count.zero?
+
+      safe_join([
+        content_tag(:div, '', id: 'live-markdown-tasks', hidden: true, data: {
+          url: live_markdown_issue_tasks_path(issue),
+          digest: RedmineLiveMarkdown::TaskList.digest(issue.description),
+          count: count,
+          text: {
+            changes: ::I18n.t(:label_live_markdown_tasks_changes),
+            note: l(:label_live_markdown_tasks_note),
+            save: l(:button_save),
+            cancel: l(:button_cancel),
+            failed: l(:error_live_markdown_tasks_failed)
+          }.to_json
+        }),
+        stylesheet_link_tag('live_markdown_tasks', plugin: :redmine_live_markdown),
+        javascript_include_tag('live_markdown_tasks', plugin: :redmine_live_markdown, defer: true)
+      ])
+    end
+
     # My account › Preferences: the editor can be turned off, which brings back Redmine's plain text box
     def view_my_account_preferences(context = {})
       return ''.html_safe unless RedmineLiveMarkdown.supported_formatting?

@@ -35,6 +35,12 @@ Press Enter at the end of a list item to start the next one. Press Enter on an e
 
 Two lists that use the same marker (`*` or `-`) with only a blank line between them count as one list. When that happens, the box spaces every item apart, the same way the saved note will look. To keep two lists separate, start the second one with the other marker. The list and checklist buttons do this for you when you add a list next to another one.
 
+## Ticking off a checklist
+
+You don't have to edit an issue to tick its checklist. On the issue page, click a box in the description, or the text beside it. A yellow bar under the description shows how many items you've changed. Add a note if you like, then click **Save**. All the boxes you changed are saved together, as one update in the issue's history. The update lists the items you completed and the ones you unchecked, followed by your note. **Cancel** puts them back.
+
+You can only tick boxes on issues whose description you're allowed to change. If someone else changed the description after you opened the issue, you'll be asked to reload the page and tick the boxes again.
+
 ## Linking issues and people
 
 * Type `#` and part of an issue's number or subject, then pick it from the list. It's added as `#1234`.

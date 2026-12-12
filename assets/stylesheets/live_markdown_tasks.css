@@ -1,0 +1,15 @@
+/* Ticking checklist items in an issue's description */
+#issue_description_wiki input.live-markdown-task-editable { cursor: pointer; }
+#issue_description_wiki li.task-list-item:has(> input.live-markdown-task-editable) { cursor: pointer; }
+.live-markdown-tasks-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 8px 0; padding: 8px 10px;
+  border: 1px solid #f0d78c; border-radius: 4px; background: #fffbe6;
+}
+.live-markdown-tasks-bar[hidden] { display: none; }
+.live-markdown-tasks-count { font-weight: bold; }
+.live-markdown-tasks-note { flex: 1 1 200px; min-width: 0; }
+.live-markdown-tasks-error { color: #c00; flex-basis: 100%; }
+.live-markdown-tasks-error:empty { display: none; }
+/* redmine_dark_mode */
+html.dark-mode .live-markdown-tasks-bar { border-color: #6b5a1e; background: #2b2610; }
