@@ -12,7 +12,7 @@ Redmine::Plugin.register :redmine_live_markdown do
   name 'Redmine Live Markdown plugin'
   author 'Rick Barrette'
   description 'A Markdown editor for wiki fields that shows formatting as you type, hiding the symbols until the cursor is on them'
-  version '2026.12.0'
+  version '2026.12.1'
   url 'https://github.com/rickbarrette/redmine_live_markdown'
   author_url 'https://barrettefabrication.com'
   requires_redmine version_or_higher: '7.0.0'
