@@ -103,16 +103,20 @@ class ImageWidget extends WidgetType {
 }
 
 // Alerts (> [!NOTE] ...), as Redmine draws them
-const ALERT_RE = /^\s*>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i
+// "> [!WARNING] Custom title" puts the title on the marker's line; Redmine shows its own label when that
+// title is just an alert type's name.
+const ALERT_RE = /^\s*>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+(.*?))?\s*$/i
 const ALERT_ICONS = { note: 'ⓘ', tip: '💡', important: '❗', warning: '⚠', caution: '⛔' }
 
 class AlertTitleWidget extends WidgetType {
-  constructor(kind) { super(); this.kind = kind }
-  eq(other) { return other.kind === this.kind }
+  constructor(kind, title) { super(); this.kind = kind; this.title = title }
+  eq(other) { return other.kind === this.kind && other.title === this.title }
   toDOM() {
     const span = document.createElement('span')
     span.className = 'lm-alert-title'
-    span.textContent = `${ALERT_ICONS[this.kind]} ${this.kind[0].toUpperCase()}${this.kind.slice(1)}`
+    const title = this.title && !(this.title.toLowerCase() in ALERT_ICONS) ? this.title
+      : `${this.kind[0].toUpperCase()}${this.kind.slice(1)}`
+    span.textContent = `${ALERT_ICONS[this.kind]} ${title}`
     return span
   }
 }
@@ -439,7 +443,7 @@ function buildDecorations(view) {
             }
             if (alert && !touches(first.from, first.to)) {
               const at = first.from + first.text.indexOf('[!')
-              decos.push(Decoration.replace({ widget: new AlertTitleWidget(kind) }).range(at, at + alert[1].length + 3))
+              decos.push(Decoration.replace({ widget: new AlertTitleWidget(kind, alert[2]) }).range(at, first.to))
             }
             return
           }
