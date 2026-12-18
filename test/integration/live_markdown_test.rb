@@ -23,6 +23,16 @@ class LiveMarkdownTest < Redmine::IntegrationTest
     end
   end
 
+  test "alert titles are in the user's language" do
+    User.find(2).update!(language: 'fr')
+    with_settings text_formatting: 'common_mark' do
+      log_user 'jsmith', 'jsmith'
+      get '/issues/1'
+      assert_includes response.body, '"warning":"Avertissement"'
+      assert_includes response.body, '"tip":"Astuce"'
+    end
+  end
+
   test 'no editor with Textile' do
     with_settings text_formatting: 'textile' do
       log_user 'jsmith', 'jsmith'
