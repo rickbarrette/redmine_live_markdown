@@ -37,7 +37,9 @@ module RedmineLiveMarkdown
           });
         })();
       JS
-      config = { issuesUrl: live_markdown_issues_path }
+      # Alert titles in the user's language, as Redmine renders them (AlertsIconsScrubber)
+      alert_titles = %w[note tip important warning caution].index_with { |kind| ::I18n.t("label_alert_#{kind}") }
+      config = { issuesUrl: live_markdown_issues_path, alertTitles: alert_titles }
       safe_join([
         stylesheet_link_tag('live_markdown', plugin: :redmine_live_markdown),
         javascript_tag("window.RedmineLiveMarkdownConfig = #{config.to_json};"),

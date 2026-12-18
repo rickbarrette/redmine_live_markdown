@@ -125,8 +125,9 @@ class AlertTitleWidget extends WidgetType {
   toDOM() {
     const span = document.createElement('span')
     span.className = 'lm-alert-title'
+    const titles = (window.RedmineLiveMarkdownConfig && window.RedmineLiveMarkdownConfig.alertTitles) || {}
     const title = this.title && !(this.title.toLowerCase() in ALERT_ICONS) ? this.title
-      : `${this.kind[0].toUpperCase()}${this.kind.slice(1)}`
+      : titles[this.kind] || `${this.kind[0].toUpperCase()}${this.kind.slice(1)}`
     const sprite = iconSprite()
     if (sprite) {
       const NS = 'http://www.w3.org/2000/svg'
